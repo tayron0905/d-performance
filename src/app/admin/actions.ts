@@ -115,3 +115,13 @@ export async function saveSetting(formData: FormData) {
   if (error) redirect("/admin?error=save-setting");
   revalidatePath("/"); revalidatePath("/admin"); redirect("/admin?saved=setting");
 }
+
+export async function removeBlacklistEntry(formData: FormData) {
+  const supabase = await adminClient();
+  const id = String(formData.get("id") || "");
+  if (!id) redirect("/admin?error=blacklist");
+  const { error } = await supabase.from("blacklist").delete().eq("id", id);
+  if (error) redirect("/admin?error=remove-blacklist");
+  revalidatePath("/admin");
+  redirect("/admin?saved=unblocked");
+}
