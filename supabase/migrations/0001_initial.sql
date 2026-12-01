@@ -137,3 +137,24 @@ insert into storage.buckets (id, name, public) values ('project-media','project-
 create policy "Public can read project media" on storage.objects for select using (bucket_id = 'project-media');
 create policy "Admins upload project media" on storage.objects for insert to authenticated with check (bucket_id = 'project-media' and public.is_admin());
 create policy "Admins manage private guide files" on storage.objects for all to authenticated using (bucket_id = 'private-guides' and public.is_admin()) with check (bucket_id = 'private-guides' and public.is_admin());
+
+
+-- Create a least-privilege member profile for each newly registered account.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public
+as $$
+begin
+  insert into public.profiles(id, display_name, role)
+  values (new.id, coalesce(new.raw_user_meta_data->>'display_name',''), 'member')
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- Promote an administrator manually only after reviewing the account:
+-- update public.profiles set role = 'admin' where id = '<trusted-auth-user-uuid>';
