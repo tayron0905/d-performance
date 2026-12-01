@@ -1,3 +1,4 @@
+import { createClient } from "@/lib/supabase/server";
 const projects = [
   { no: "01", name: "AUDI RS6", spec: "PERFORMANCE / AVANT", detail: "Kraft. Präzision. Alltagstauglichkeit.", tag: "IN PLANUNG", tone: "from-zinc-800 via-zinc-950 to-black" },
   { no: "02", name: "BMW M3", spec: "COMPETITION / TRACK", detail: "Entwickelt für die perfekte Linie.", tag: "KONZEPT", tone: "from-neutral-700 via-zinc-950 to-black" },
@@ -8,7 +9,24 @@ function Mark() {
   return <a href="#" className="text-xl font-black tracking-[.22em]">D<span className="gold">/</span>P<span className="gold">.</span></a>;
 }
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+  const { data: liveProjects } = supabase
+    ? await supabase.from("projects").select("id,title,vehicle,description,status,sort_order").eq("is_published", true).order("sort_order")
+    : { data: null };
+  const { data: liveEditions } = supabase
+    ? await supabase.from("editions").select("title,total_copies,allocated_copies,is_open").eq("is_open", true).order("created_at", { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
+  const displayProjects = liveProjects?.length
+    ? liveProjects.map((p, i) => ({
+        no: String(i + 1).padStart(2, "0"),
+        name: p.title.toUpperCase(),
+        spec: p.vehicle.toUpperCase(),
+        detail: p.description,
+        tag: p.status.toUpperCase(),
+        tone: ["from-zinc-800 via-zinc-950 to-black", "from-neutral-700 via-zinc-950 to-black", "from-stone-700 via-zinc-950 to-black"][i % 3],
+      }))
+    : projects;
   return <main className="min-h-screen overflow-hidden">
     <header className="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-black/75 backdrop-blur-xl">
       <div className="container flex h-[76px] items-center justify-between">
