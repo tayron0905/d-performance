@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isValidEditionSize, isValidProjectSlug } from "@/lib/validation";
@@ -67,7 +68,7 @@ export async function createGuide(formData: FormData) {
     edition_claim_id: String(formData.get("edition_claim_id") || "") || null,
     is_private: true,
   };
-  if (!values.title || (!values.project_id && !values.edition_claim_id)) redirect("/admin?error=guide");
+  if (!values.title) redirect("/admin?error=guide");
   const { error } = await supabase.from("build_guides").insert(values);
   if (error) redirect("/admin?error=save-guide");
   revalidatePath("/admin"); revalidatePath("/guides"); redirect("/admin?saved=guide");
@@ -79,7 +80,9 @@ export async function createAccessCode(formData: FormData) {
   if (!guideId) redirect("/admin?error=choose-guide");
   const { data, error } = await supabase.rpc("create_access_code", { p_guide_id: guideId, p_expires_at: null });
   if (error || !data) redirect("/admin?error=code");
-  redirect("/admin?code=" + encodeURIComponent(data));
+  const cookieStore = await cookies();
+  cookieStore.set("dperf-once-code", String(data), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/api/admin/reveal-code", maxAge: 90 });
+  redirect("/admin?code-ready=1");
 }
 
 export async function redeemCode(formData: FormData) {
