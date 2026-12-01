@@ -34,7 +34,7 @@ export default async function Home() {
         <nav className="hidden items-center gap-9 text-[10px] font-bold tracking-[.18em] text-zinc-300 md:flex">
           <a className="hover:text-[#c9a45c]" href="#philosophie">PHILOSOPHIE</a><a className="hover:text-[#c9a45c]" href="#projekte">PROJEKTE</a><a className="hover:text-[#c9a45c]" href="#editions">LIMITED EDITIONS</a><a className="hover:text-[#c9a45c]" href="#kontakt">KONTAKT</a>
         </nav>
-        <a href="#projekte" className="btn-outline hidden sm:inline-flex">ENTDECKEN <span className="ml-3 gold">↗</span></a>
+        <div className="flex items-center gap-3"><a href="/login" className="hidden text-[10px] font-bold tracking-[.16em] text-zinc-300 hover:text-[#c9a45c] sm:inline">MEMBER LOGIN</a><a href="#projekte" className="btn-outline">ENTDECKEN <span className="ml-3 gold">↗</span></a></div>
       </div>
     </header>
 
@@ -85,7 +85,7 @@ export default async function Home() {
       <div className="relative border border-[#c9a45c]/30 bg-gradient-to-br from-[#c9a45c]/10 to-transparent p-10"><div className="absolute right-7 top-6 text-5xl font-black text-[#c9a45c]/10">LIMITED</div><p className="eyebrow">{liveEditions?.title.toUpperCase() || "D/P PRIVATE COLLECTION"}</p><div className="my-12 border-y border-[#c9a45c]/25 py-8 text-center"><p className="text-[10px] tracking-[.3em] text-zinc-500">YOUR NUMBER. YOUR BUILD.</p><p className="mt-3 text-6xl font-black tracking-tight">{liveEditions ? String(liveEditions.allocated_copies).padStart(3, "0") : "001"}<span className="gold">/</span>{liveEditions ? String(liveEditions.total_copies).padStart(3, "0") : "100"}</p></div><p className="text-center text-[10px] tracking-[.2em] text-zinc-500">INDIVIDUAL · NUMBERED · EXCLUSIVE</p></div>
     </section>
 
-    <section id="kontakt" className="border-t border-white/10 bg-[#0d0e0f] py-20"><div className="container flex flex-col justify-between gap-8 md:flex-row md:items-end"><div><p className="eyebrow">04 / STAY CONNECTED</p><h2 className="mt-4 text-4xl font-bold">DAS NÄCHSTE KAPITEL<br/>BEGINNT <span className="gold">HIER.</span></h2></div><a className="btn-gold" href="mailto:contact@d-performance.de">KONTAKT AUFNEHMEN ↗</a></div></section>
+    <section id="kontakt" className="border-t border-white/10 bg-[#0d0e0f] py-20"><div className="container flex flex-col justify-between gap-8 md:flex-row md:items-end"><div><p className="eyebrow">04 / STAY CONNECTED</p><h2 className="mt-4 text-4xl font-bold">DAS NÄCHSTE KAPITEL<br/>BEGINNT <span className="gold">HIER.</span></h2></div><a className="btn-gold" href="#projekte">PROJEKTE ENTDECKEN ↗</a></div></section>
     <footer className="container flex flex-col gap-4 py-8 text-[10px] tracking-wider text-zinc-600 sm:flex-row sm:items-center sm:justify-between"><Mark/><p>© {new Date().getFullYear()} D-PERFORMANCE. ALL RIGHTS RESERVED.</p><p>UNABHÄNGIGES FANPROJEKT · KEINE HERSTELLER-AFFILIATION</p></footer>
   </main>;
 }
