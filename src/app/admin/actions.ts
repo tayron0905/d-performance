@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isValidEditionSize, isValidProjectSlug } from "@/lib/validation";
 
 async function adminClient() {
   const supabase = await createClient();
@@ -26,7 +27,7 @@ export async function saveProject(formData: FormData) {
     is_published: formData.get("is_published") === "on",
     sort_order: Number(formData.get("sort_order") || 0),
   };
-  if (!/^[a-z0-9-]{2,70}$/.test(values.slug) || !values.title || !values.vehicle) redirect("/admin?error=project");
+  if (!isValidProjectSlug(values.slug) || !values.title || !values.vehicle) redirect("/admin?error=project");
   const result = id
     ? await supabase.from("projects").update(values).eq("id", id)
     : await supabase.from("projects").insert(values);
@@ -51,7 +52,7 @@ export async function saveEdition(formData: FormData) {
     total_copies: Number(formData.get("total_copies") || 0),
     is_open: formData.get("is_open") === "on",
   };
-  if (!/^[a-z0-9-]{2,70}$/.test(values.slug) || !values.title || !Number.isInteger(values.total_copies) || values.total_copies < 1) redirect("/admin?error=edition");
+  if (!isValidProjectSlug(values.slug) || !values.title || !isValidEditionSize(values.total_copies)) redirect("/admin?error=edition");
   const result = id ? await supabase.from("editions").update(values).eq("id", id) : await supabase.from("editions").insert(values);
   if (result.error) redirect("/admin?error=save-edition");
   revalidatePath("/"); revalidatePath("/admin"); redirect("/admin?saved=edition");
