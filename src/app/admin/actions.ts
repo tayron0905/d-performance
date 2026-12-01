@@ -1,0 +1,112 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+async function adminClient() {
+  const supabase = await createClient();
+  if (!supabase) redirect("/admin?error=database");
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (data?.role !== "admin") redirect("/admin?error=forbidden");
+  return supabase;
+}
+
+export async function saveProject(formData: FormData) {
+  const supabase = await adminClient();
+  const id = String(formData.get("id") || "");
+  const values = {
+    slug: String(formData.get("slug") || "").trim().toLowerCase(),
+    title: String(formData.get("title") || "").trim(),
+    vehicle: String(formData.get("vehicle") || "").trim(),
+    description: String(formData.get("description") || "").trim(),
+    status: String(formData.get("status") || "concept"),
+    is_published: formData.get("is_published") === "on",
+    sort_order: Number(formData.get("sort_order") || 0),
+  };
+  if (!/^[a-z0-9-]{2,70}$/.test(values.slug) || !values.title || !values.vehicle) redirect("/admin?error=project");
+  const result = id
+    ? await supabase.from("projects").update(values).eq("id", id)
+    : await supabase.from("projects").insert(values);
+  if (result.error) redirect("/admin?error=save-project");
+  revalidatePath("/"); revalidatePath("/admin"); redirect("/admin?saved=project");
+}
+
+export async function deleteProject(formData: FormData) {
+  const supabase = await adminClient();
+  const id = String(formData.get("id") || "");
+  const { error } = await supabase.from("projects").delete().eq("id", id);
+  if (error) redirect("/admin?error=delete-project");
+  revalidatePath("/"); revalidatePath("/admin"); redirect("/admin?saved=deleted");
+}
+
+export async function saveEdition(formData: FormData) {
+  const supabase = await adminClient();
+  const id = String(formData.get("id") || "");
+  const values = {
+    slug: String(formData.get("slug") || "").trim().toLowerCase(),
+    title: String(formData.get("title") || "").trim(),
+    total_copies: Number(formData.get("total_copies") || 0),
+    is_open: formData.get("is_open") === "on",
+  };
+  if (!/^[a-z0-9-]{2,70}$/.test(values.slug) || !values.title || !Number.isInteger(values.total_copies) || values.total_copies < 1) redirect("/admin?error=edition");
+  const result = id ? await supabase.from("editions").update(values).eq("id", id) : await supabase.from("editions").insert(values);
+  if (result.error) redirect("/admin?error=save-edition");
+  revalidatePath("/"); revalidatePath("/admin"); redirect("/admin?saved=edition");
+}
+
+export async function createGuide(formData: FormData) {
+  const supabase = await adminClient();
+  const values = {
+    title: String(formData.get("title") || "").trim(),
+    content: String(formData.get("content") || "").trim(),
+    project_id: String(formData.get("project_id") || "") || null,
+    edition_claim_id: String(formData.get("edition_claim_id") || "") || null,
+    is_private: true,
+  };
+  if (!values.title || (!values.project_id && !values.edition_claim_id)) redirect("/admin?error=guide");
+  const { error } = await supabase.from("build_guides").insert(values);
+  if (error) redirect("/admin?error=save-guide");
+  revalidatePath("/admin"); revalidatePath("/guides"); redirect("/admin?saved=guide");
+}
+
+export async function createAccessCode(formData: FormData) {
+  const supabase = await adminClient();
+  const claimId = String(formData.get("edition_claim_id") || "") || null;
+  const { data, error } = await supabase.rpc("create_access_code", { p_edition_claim_id: claimId, p_expires_at: null });
+  if (error || !data) redirect("/admin?error=code");
+  redirect("/admin?code=" + encodeURIComponent(data));
+}
+
+export async function redeemCode(formData: FormData) {
+  const supabase = await createClient();
+  if (!supabase) redirect("/login?error=database");
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const code = String(formData.get("code") || "").trim();
+  const { error } = await supabase.rpc("redeem_access_code", { p_code: code });
+  if (error) redirect("/redeem?error=invalid");
+  revalidatePath("/guides"); redirect("/guides?redeemed=1");
+}
+
+export async function addBlacklistEntry(formData: FormData) {
+  const supabase = await adminClient();
+  const userId = String(formData.get("user_id") || "").trim();
+  const reason = String(formData.get("reason") || "").trim();
+  if (!userId || !reason) redirect("/admin?error=blacklist");
+  const { error } = await supabase.from("blacklist").insert({ user_id: userId, reason });
+  if (error) redirect("/admin?error=save-blacklist");
+  revalidatePath("/admin"); redirect("/admin?saved=blacklist");
+}
+
+export async function saveSetting(formData: FormData) {
+  const supabase = await adminClient();
+  const key = String(formData.get("key") || "").trim();
+  const value = String(formData.get("value") || "").trim();
+  if (!/^public\.[a-z0-9_.-]+$/.test(key)) redirect("/admin?error=setting-key");
+  const { error } = await supabase.from("site_settings").upsert({ key, value: JSON.stringify(value), updated_at: new Date().toISOString() });
+  if (error) redirect("/admin?error=save-setting");
+  revalidatePath("/"); revalidatePath("/admin"); redirect("/admin?saved=setting");
+}
