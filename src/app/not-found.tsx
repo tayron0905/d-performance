@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound(){return <main className="flex min-h-screen flex-col items-center justify-center px-6 text-center"><p className="eyebrow">404 / NOT FOUND</p><h1 className="mt-4 text-7xl font-black">LOST<span className="gold">.</span></h1><p className="mt-4 text-sm text-zinc-500">Diese Seite existiert leider nicht.</p><Link href="/" className="btn-gold mt-8">ZUR STARTSEITE</Link></main>}
