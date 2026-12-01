@@ -9,9 +9,10 @@ export async function signIn(formData: FormData) {
   if(!email||!password) redirect("/login?error=missing");
   const supabase=await createClient();
   if(!supabase) redirect("/login?error=setup");
-  const {error}=await supabase.auth.signInWithPassword({email,password});
-  if(error) redirect("/login?error=invalid");
-  redirect("/admin");
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) redirect("/login?error=invalid");
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+  redirect(profile?.role === "admin" ? "/admin" : "/guides");
 }
 
 export async function signUp(formData: FormData) {
