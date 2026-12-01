@@ -74,8 +74,9 @@ export async function createGuide(formData: FormData) {
 
 export async function createAccessCode(formData: FormData) {
   const supabase = await adminClient();
-  const claimId = String(formData.get("edition_claim_id") || "") || null;
-  const { data, error } = await supabase.rpc("create_access_code", { p_edition_claim_id: claimId, p_expires_at: null });
+  const guideId = String(formData.get("guide_id") || "");
+  if (!guideId) redirect("/admin?error=choose-guide");
+  const { data, error } = await supabase.rpc("create_access_code", { p_guide_id: guideId, p_expires_at: null });
   if (error || !data) redirect("/admin?error=code");
   redirect("/admin?code=" + encodeURIComponent(data));
 }
