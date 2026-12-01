@@ -1,8 +1,11 @@
 -- Secure admin workflows and one-time owner access.
+alter table public.build_guides add column if not exists guide_file_path text;
+alter table public.access_codes add column if not exists guide_id uuid references public.build_guides(id) on delete cascade;
+
 create index if not exists blacklist_user_idx on public.blacklist(user_id);
 create index if not exists access_codes_claim_idx on public.access_codes(edition_claim_id);
 
-create or replace function public.create_access_code(p_edition_claim_id uuid default null, p_expires_at timestamptz default null)
+create or replace function public.create_access_code(p_guide_id uuid, p_expires_at timestamptz default null)
 returns text language plpgsql security definer set search_path = public, extensions
 as $$
 declare v_code text := upper(encode(gen_random_bytes(18), 'hex'));
@@ -65,6 +68,21 @@ using (
       and (
         (g.edition_claim_id is not null and exists(select 1 from public.edition_claims c where c.id=g.edition_claim_id and c.owner_id=auth.uid()))
         or exists(select 1 from public.access_codes ac where ac.edition_claim_id=g.edition_claim_id and ac.owner_id=auth.uid() and ac.redeemed_at is not null)
+      )
+  )
+);
+
+-- Guide owners can download only the file attached to a guide they can read.
+create policy "Owners read guide attachments" on storage.objects for select to authenticated
+using (
+  bucket_id='private-guides'
+  and exists (
+    select 1 from public.build_guides g
+    where name = g.guide_file_path
+      and (
+        public.is_admin()
+        or (g.edition_claim_id is not null and exists(select 1 from public.edition_claims c where c.id=g.edition_claim_id and c.owner_id=auth.uid()))
+        or exists(select 1 from public.access_codes ac where ac.guide_id=g.id and ac.owner_id=auth.uid() and ac.redeemed_at is not null)
       )
   )
 );
